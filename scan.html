@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>QRCBN - Book Details</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,100..900;1,100..900&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #0f5c3f 0%, #1a8f5f 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 500px;
+            margin: 0 auto;
+        }
+        
+        .book-card {
+            background: rgba(255, 255, 255, 0.98);
+            backdrop-filter: blur(10px);
+            border-radius: 32px;
+            overflow: hidden;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+            margin-bottom: 20px;
+        }
+        
+        .cover-container {
+            background: linear-gradient(135deg, #0f5c3f, #1a8f5f);
+            padding: 30px;
+            text-align: center;
+        }
+        
+        .cover-img {
+            max-width: 200px;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+        
+        .book-info {
+            padding: 24px;
+        }
+        
+        .title {
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: #0f5c3f;
+            margin-bottom: 8px;
+        }
+        
+        .qrcbn-code {
+            font-family: monospace;
+            background: #f1f5f9;
+            padding: 4px 8px;
+            border-radius: 8px;
+            font-size: 0.8rem;
+            display: inline-block;
+            margin-bottom: 16px;
+        }
+        
+        .detail-row {
+            margin-bottom: 12px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        
+        .detail-label {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            color: #64748b;
+            letter-spacing: 1px;
+            margin-bottom: 4px;
+        }
+        
+        .detail-value {
+            font-weight: 500;
+            color: #1e293b;
+        }
+        
+        .synopsis {
+            margin-top: 16px;
+            padding-top: 16px;
+            border-top: 2px solid #e2e8f0;
+        }
+        
+        .synopsis h4 {
+            color: #0f5c3f;
+            margin-bottom: 8px;
+        }
+        
+        .synopsis p {
+            line-height: 1.6;
+            color: #334155;
+        }
+        
+        .badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.7rem;
+            font-weight: 600;
+            margin-right: 8px;
+            margin-bottom: 8px;
+        }
+        
+        .badge-market {
+            background: #0f5c3f;
+            color: white;
+        }
+        
+        .badge-medium {
+            background: #e2e8f0;
+            color: #0f5c3f;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 50px;
+            color: white;
+        }
+        
+        .loading-spinner {
+            font-size: 3rem;
+            margin-bottom: 16px;
+            animation: pulse 1.5s ease-in-out infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.5; transform: scale(0.95); }
+        }
+        
+        .error {
+            background: rgba(239, 68, 68, 0.95);
+            color: white;
+            text-align: center;
+            padding: 30px 20px;
+            border-radius: 24px;
+        }
+        
+        .error button {
+            background: white;
+            border: none;
+            padding: 10px 24px;
+            border-radius: 30px;
+            margin-top: 16px;
+            color: #0f5c3f;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        
+        .footer {
+            text-align: center;
+            color: rgba(255, 255, 255, 0.6);
+            font-size: 0.7rem;
+            padding: 20px;
+        }
+        
+        .btn-back {
+            display: inline-block;
+            background: rgba(255, 255, 255, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            padding: 10px 20px;
+            border-radius: 30px;
+            color: white;
+            text-decoration: none;
+            font-size: 0.85rem;
+            margin-top: 10px;
+            transition: all 0.3s;
+        }
+        
+        .btn-back:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div id="loading" class="loading">
+            <div class="loading-spinner">📖</div>
+            <div>Loading book details...</div>
+        </div>
+        <div id="content" style="display: none;"></div>
+        <div id="error" style="display: none;" class="error"></div>
+        <div class="footer">
+            QRCBN - Digital Book Identity
+            <br>
+            <a href="javascript:history.back()" class="btn-back">← Back</a>
+        </div>
+    </div>
+    
+    <script>
+        // ==================== KONFIGURASI ====================
+        // GANTI URL INI dengan Web App URL dari Google Apps Script!
+        const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxjsOCLvlVeiTXLchYqHquRISMe7wAQJA4q-hsy-p6yJcdaOZKIMwtm69t-6NOQmn1H/exec';
+        
+        // Untuk testing tanpa backend (gunakan localStorage dari dashboard)
+        // Jika tidak punya backend, data diambil dari localStorage
+        const USE_LOCAL_STORAGE_FALLBACK = true;
+        
+        async function loadBook() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const qrcbnCode = urlParams.get('code');
+            
+            if (!qrcbnCode) {
+                showError('Invalid QR Code: No book code found');
+                return;
+            }
+            
+            // Try to get from localStorage first (for testing)
+            if (USE_LOCAL_STORAGE_FALLBACK) {
+                const localBook = getBookFromLocalStorage(qrcbnCode);
+                if (localBook) {
+                    displayBook(localBook);
+                    return;
+                }
+            }
+            
+            // Try to get from Google Apps Script
+            try {
+                const response = await fetch(`${APPS_SCRIPT_URL}?action=getBookByQRCode&qrcbn_code=${encodeURIComponent(qrcbnCode)}`);
+                const result = await response.json();
+                
+                if (result.success && result.data.book) {
+                    displayBook(result.data.book);
+                    trackView(qrcbnCode);
+                } else {
+                    // Try localStorage as fallback
+                    if (USE_LOCAL_STORAGE_FALLBACK) {
+                        const fallbackBook = getBookFromLocalStorage(qrcbnCode);
+                        if (fallbackBook) {
+                            displayBook(fallbackBook);
+                            return;
+                        }
+                    }
+                    showError('Book not found. The QR Code may be invalid.');
+                }
+            } catch (error) {
+                console.error('Fetch error:', error);
+                // Try localStorage as fallback
+                if (USE_LOCAL_STORAGE_FALLBACK) {
+                    const fallbackBook = getBookFromLocalStorage(qrcbnCode);
+                    if (fallbackBook) {
+                        displayBook(fallbackBook);
+                        return;
+                    }
+                }
+                showError('Failed to load book data. Please check your connection.');
+            }
+        }
+        
+        function getBookFromLocalStorage(qrcbnCode) {
+            try {
+                const books = localStorage.getItem('qrcbn_books');
+                if (books) {
+                    const bookList = JSON.parse(books);
+                    return bookList.find(b => b.qrcbn_code === qrcbnCode);
+                }
+            } catch(e) {
+                console.log('LocalStorage fallback failed:', e);
+            }
+            return null;
+        }
+        
+        function displayBook(book) {
+            document.getElementById('loading').style.display = 'none';
+            const container = document.getElementById('content');
+            container.style.display = 'block';
+            
+            // Cover image handling
+            let coverHtml = '';
+            if (book.cover_url && book.cover_url !== '') {
+                coverHtml = `<img src="${escapeHtml(book.cover_url)}" class="cover-img" alt="Cover" onerror="this.src='https://placehold.co/200x300/0f5c3f/white?text=No+Cover'">`;
+            } else {
+                coverHtml = `<div style="width:200px;height:280px;background:rgba(255,255,255,0.15);border-radius:12px;display:flex;align-items:center;justify-content:center;color:white;font-size:4rem;">📚</div>`;
+            }
+            
+            const marketBadge = book.in_marketplace === true || book.in_marketplace === 'true' 
+                ? '<span class="badge badge-market">✅ Available in Marketplace</span>' 
+                : '<span class="badge badge-market" style="background:#64748b">❌ Not in Marketplace</span>';
+            
+            const priceFormatted = book.price ? `Rp ${parseInt(book.price).toLocaleString('id-ID')}` : 'Not specified';
+            
+            container.innerHTML = `
+                <div class="book-card">
+                    <div class="cover-container">
+                        ${coverHtml}
+                    </div>
+                    <div class="book-info">
+                        <h1 class="title">${escapeHtml(book.title || 'Untitled')}</h1>
+                        <div class="qrcbn-code">📱 QRCBN: ${escapeHtml(book.qrcbn_code || 'N/A')}</div>
+                        
+                        <div class="detail-row">
+                            <div class="detail-label">✍️ Author(s)</div>
+                            <div class="detail-value">${escapeHtml(book.authors || 'Unknown')}</div>
+                        </div>
+                        
+                        ${book.editors ? `
+                        <div class="detail-row">
+                            <div class="detail-label">📝 Editor(s)</div>
+                            <div class="detail-value">${escapeHtml(book.editors)}</div>
+                        </div>
+                        ` : ''}
+                        
+                        ${book.cover_designer ? `
+                        <div class="detail-row">
+                            <div class="detail-label">🎨 Cover Designer</div>
+                            <div class="detail-value">${escapeHtml(book.cover_designer)}</div>
+                        </div>
+                        ` : ''}
+                        
+                        ${book.layout_by ? `
+                        <div class="detail-row">
+                            <div class="detail-label">📐 Layout</div>
+                            <div class="detail-value">${escapeHtml(book.layout_by)}</div>
+                        </div>
+                        ` : ''}
+                        
+                        <div class="detail-row">
+                            <div class="detail-label">🏷️ Category & Medium</div>
+                            <div class="detail-value">
+                                <span class="badge badge-medium">${escapeHtml(book.category || 'General')}</span>
+                                <span class="badge badge-medium">${escapeHtml(book.medium || 'Book')}</span>
+                            </div>
+                        </div>
+                        
+                        ${book.page_count ? `
+                        <div class="detail-row">
+                            <div class="detail-label">📄 Pages</div>
+                            <div class="detail-value">${book.page_count} pages</div>
+                        </div>
+                        ` : ''}
+                        
+                        <div class="detail-row">
+                            <div class="detail-label">💰 Price</div>
+                            <div class="detail-value">${priceFormatted}</div>
+                        </div>
+                        
+                        <div class="detail-row">
+                            <div class="detail-label">📌 Status</div>
+                            <div class="detail-value">
+                                ${marketBadge}
+                                <span class="badge badge-medium">${escapeHtml(book.edition || 'First Edition')}</span>
+                            </div>
+                        </div>
+                        
+                        ${book.sales_links ? `
+                        <div class="detail-row">
+                            <div class="detail-label">🛒 Purchase Link</div>
+                            <div class="detail-value">
+                                <a href="${escapeHtml(book.sales_links)}" target="_blank" style="color:#0f5c3f;text-decoration:none;font-weight:500">${escapeHtml(book.sales_links)} ↗</a>
+                            </div>
+                        </div>
+                        ` : ''}
+                        
+                        <div class="synopsis">
+                            <h4>📖 Synopsis</h4>
+                            <p>${escapeHtml(book.synopsis || 'No synopsis available for this book.')}</p>
+                        </div>
+                        
+                        ${book.views ? `
+                        <div style="margin-top:16px;text-align:center;font-size:0.7rem;color:#94a3b8">
+                            👁️ Viewed ${book.views} times
+                        </div>
+                        ` : ''}
+                    </div>
+                </div>
+            `;
+        }
+        
+        async function trackView(qrcbnCode) {
+            try {
+                await fetch(APPS_SCRIPT_URL, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ action: 'incrementView', qrcbn_code: qrcbnCode })
+                });
+            } catch(e) { 
+                console.log('View tracking failed (non-critical)'); 
+            }
+        }
+        
+        function showError(message) {
+            document.getElementById('loading').style.display = 'none';
+            const errorDiv = document.getElementById('error');
+            errorDiv.style.display = 'block';
+            errorDiv.innerHTML = `
+                <div style="font-size:3rem;margin-bottom:16px;">⚠️</div>
+                <strong>Error</strong><br>
+                ${message}<br>
+                <button onclick="window.location.href='index.html'">🏠 Back to Dashboard</button>
+                <button onclick="location.reload()" style="background:rgba(255,255,255,0.3);margin-left:10px;">🔄 Try Again</button>
+            `;
+        }
+        
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;')
+                .replace(/\n/g, '<br>');
+        }
+        
+        // Start loading
+        loadBook();
+    </script>
+</body>
+</html>
